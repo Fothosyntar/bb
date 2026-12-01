@@ -353,11 +353,10 @@ def enviar_bt(bt, izquierda, derecha):
 
 ## 10. Evidencia visual
 
-> Agregar aquí:
->
-> - Video del carrito siguiendo la pelota roja de forma autónoma.
-> - Foto del montaje con la cámara, el campo de juego y el carrito.
-> - Captura de pantalla del programa Python mostrando la detección del ArUco y la pelota.
+![Carrito_ensable](../recursos/imgs/ArucoCODE.png)
+
+![Carrito_ensable](../recursos/imgs/CODECODE.png)
+
 
 ---
 
