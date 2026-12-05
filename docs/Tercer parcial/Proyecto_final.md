@@ -136,6 +136,7 @@ El carrito **no se controla con cable**: la computadora le manda los comandos po
 1. **Cargar el firmware** del ESP32 (sección 7) desde Arduino IDE por USB.
 2. **Encender el carrito.** El ESP32 crea un dispositivo Bluetooth llamado **`BMO`** (en el monitor serie aparece `BMO listo`).
 3. En Windows: **Configuración → Bluetooth y dispositivos → Agregar dispositivo → Bluetooth** y elegir **`BMO`**.
+![Seguimiento de la pelota](../recursos/imgs/bluetooth.png)
 4. Windows crea **dos puertos COM** para `BMO`. Para verlos: **Más opciones de Bluetooth → pestaña Puertos COM**.
 5. Usar el puerto marcado como **Saliente** (*Outgoing*); por ese puerto la PC le envía datos al ESP32.
 6. Escribir ese puerto en el programa de Python:
