@@ -1,121 +1,171 @@
-# Bitácora Universitaria: Ingeniería Mecatrónica
+# Bitácora universitaria — Ingeniería Mecatrónica
 
-## Sesión 7: Control PID 
-
-| Campo | Detalle |
-| :--- | :--- |
-| **Fecha** | 30 de noviembre del 2026 |
-| **Autora** | Carmen Leyva López |
-| **Asignatura** | Introducción a la mecatrónica |
-
-### ¿Qué es controlar?
-
-En el contexto de la mecatrónica, **controlar** implica lograr que un sistema se comporte según lo deseado, manteniéndose estable incluso frente a cambios o perturbaciones externas.
-
-El concepto fundamental se basa en:
-
-> **Controlador** = La lógica que determina cuánto actuar en función del error.
->
-> **Error** = (lo que quiero) − (lo que tengo).
-
-### El controlador PID: P, I y D
-
-El término PID proviene de las siglas de sus tres componentes:
-
-- **P** -> Proporcional
-- **I** -> Integral
-- **D** -> Derivativa
-
-### Componente P – Proporcional
-
-**¿Qué hace?** Responde de manera directa y proporcional a la magnitud del error actual.
-
-- Si el error es grande, la acción correctiva es fuerte.
-- Si el error es pequeño, la acción es suave.
-- Si el error es cero, la acción se detiene.
-
-**Cómo se ajusta:**
-
-- Al aumentar K_p, el sistema reacciona con mayor rapidez e intensidad.
-- Sin embargo, un K_p excesivo puede generar oscilaciones o llevar al sistema a la inestabilidad.
-
-**Ejemplo:** Si deseas que un motor gire a 1000 rpm y actualmente está a 500 rpm (un error de 500), el controlador aplicará un PWM alto. En cambio, si ya está a 950 rpm (un error de 50), el PWM enviado será menor.
-
-**Ventajas del P:**
-- Fácil de comprender e implementar.
-- Ofrece una respuesta inmediata al error.
-
-**Desventajas del P:**
-- Suele dejar un **error en estado estacionario**; es decir, el sistema se aproxima a la referencia pero rara vez la alcanza con precisión total.
-
-### Componente I – Integral
-
-**¿Qué hace?** Acumula el error a lo largo del tiempo.
-
-- Si el sistema permanece por debajo de la referencia durante un periodo prolongado, la parte integral acumula esa diferencia.
-- Esta acumulación incrementa gradualmente la salida, empujando al sistema hasta que el error promedio se reduzca a cero.
-
-**Cómo se ajusta:**
-
-- Aporta memoria al sistema al recordar los errores pasados.
-- Es clave para eliminar el error residual que el componente P deja atrás.
-
-**Riesgos de un K_i alto:**
-- El sistema puede volverse lento en su corrección.
-- Puede generar un **sobreimpulso** (*overshoot*), pasando ampliamente de la referencia antes de estabilizarse.
-- El integrador puede **saturarse** (*windup*), creciendo a valores excesivos que retrasan la respuesta del sistema.
-
-### Componente D – Derivativa
-
-**¿Qué hace?** Analiza la velocidad a la que cambia el error.
-
-- Si el error aumenta rápidamente, la parte derivativa actúa como un freno para contrarrestar ese cambio brusco.
-- A medida que el sistema se acerca a la referencia, la derivada ayuda a amortiguar el movimiento para evitar desbordamientos.
-
-**Cómo se ajusta:**
-
-- Funciona como un elemento anticipativo: "anticipa" hacia dónde va el sistema para actuar antes de que ocurra el error.
-- Ayuda a reducir el *overshoot* y suaviza la respuesta general.
-
-**Desventajas del D:**
-- Es muy sensible al **ruido del sensor**; pequeñas variaciones o interferencias pueden amplificarse y afectar negativamente la estabilidad.
-
-### Resumen 
-
-| Componente | Qué aporta | Qué pasa si lo subo demasiado |
-| :--- | :--- | :--- |
-| **P** | Rapidez y reacción directa ante el error | Empieza a oscilar y puede perder estabilidad |
-| **I** | Elimina el error residual final | Se vuelve lento, excede la meta y puede saturarse |
-| **D** | Suaviza la respuesta y amortigua el movimiento | Se vuelve inestable y amplifica el ruido del sensor |
-
-## Sesión 8: Detección de Marcadores ArUco y Control PID
-
-| Campo | Detalle |
-| :--- | :--- |
-| **Fecha** | 6 de noviembre del 2026 |
-| **Autora** | Carmen Leyva López |
-| **Asignatura** | Introducción a la mecatrónica |
-| **Tema** | Seguimiento visual basado en ArUco y cálculo de error |
+**Autora:** Carmen Leyva López  
+**Asignatura:** Introducción a la Mecatrónica
 
 ---
 
-### 1. Objetivo de la sesión
-El objetivo es utilizar la cámara de un dispositivo para detectar un marcador **ArUco** en tiempo real. A partir de la posición del marcador, calcularemos la desviación respecto al centro de la pantalla (el error) y aplicaremos una lógica de control para determinar cómo deberíamos mover un actuador (como un robot) para corregir esa posición y centrar el marcador.
+## Índice
 
-### 2. Conceptos Clave
+- [Sesión 7 — Control PID](#sesión-7--control-pid)
+  1. [¿Qué es controlar?](#1-qué-es-controlar)
+  2. [El controlador PID](#2-el-controlador-pid)
+  3. [P — Proporcional](#3-p--proporcional)
+  4. [I — Integral](#4-i--integral)
+  5. [D — Derivativa](#5-d--derivativa)
+  6. [Resumen](#6-resumen)
+- [Sesión 8 — Detección de marcadores ArUco y control PID](#sesión-8--detección-de-marcadores-aruco-y-control-pid)
+  1. [Objetivo](#1-objetivo)
+  2. [Conceptos clave](#2-conceptos-clave)
+  3. [Cómo funciona el programa](#3-cómo-funciona-el-programa)
+  4. [Código](#4-código)
+  5. [Resultados](#5-resultados)
+  6. [Conclusiones](#6-conclusiones)
 
-*   **Marcador ArUco:** Son códigos de barras cuadrados que las cámaras pueden detectar fácilmente. Cada uno tiene un ID único, lo que permite distinguir varios marcadores a la vez.
-*   **Centro de la Pantalla:** Definimos un punto fijo `(320, 240)` como nuestra meta. 
-*   **Error:** Es la diferencia entre dónde queremos estar (centro) y dónde estamos realmente (posición del marcador).
-    *   `Error X = Centro X - Posición Marcador X`
-*   **Control PID** .
-    *   **P (Proporcional):** Reacciona al error actual.
-    *   **I (Integral):** Recuerda errores pasados para corregir desviaciones pequeñas constantes.
-    *   **D (Derivativa):** Anticipa el futuro frenando el movimiento si el error cambia muy rápido para evitar oscilaciones.
+---
 
-### 3. El Código
+## Sesión 7 — Control PID
 
-A continuación, se presenta el código completo en Python usando OpenCV. Está comentado para explicar cada sección.
+| Campo | Detalle |
+| :--- | :--- |
+| **Fecha** | 30 de noviembre de 2026 |
+| **Tema** | Qué significa controlar un sistema y cómo funciona un controlador PID |
+
+### 1. ¿Qué es controlar?
+
+**Controlar** es lograr que un sistema haga lo que queremos y que lo siga haciendo aunque algo lo intente desviar. Por ejemplo, mantener un motor a cierta velocidad aunque cambie la carga, o mantener un carrito sobre una línea aunque el piso no sea parejo.
+
+Para eso se usan dos ideas:
+
+> **Error** = lo que quiero − lo que tengo
+>
+> **Controlador** = la regla que decide **cuánto** corregir según ese error.
+
+Un ejemplo cotidiano: al manejar, el error es qué tan lejos estás del centro de tu carril, y tú eres el controlador que decide cuánto girar el volante.
+
+Explicación del PID en clase:
+
+![Explicación del PID en el pizarrón](../recursos/imgs/pizarron.png)
+
+### 2. El controlador PID
+
+PID son las siglas de sus tres partes. Cada una mira el error de una forma distinta:
+
+| Parte | Mira… | En palabras sencillas |
+| :--- | :--- | :--- |
+| **P** — Proporcional | el error **de ahora** | ¿Qué tan lejos estoy? |
+| **I** — Integral | el error **acumulado** | ¿Cuánto tiempo llevo sin llegar? |
+| **D** — Derivativa | qué tan **rápido cambia** el error | ¿Me estoy acercando demasiado rápido? |
+
+La salida del controlador es la suma de las tres, cada una multiplicada por su ganancia (K<sub>p</sub>, K<sub>i</sub>, K<sub>d</sub>), que indica cuánto pesa cada parte:
+
+```text
+salida = Kp · error  +  Ki · (error acumulado)  +  Kd · (cambio del error)
+```
+
+### 3. P — Proporcional
+
+**Qué hace:** corrige en proporción al error de este momento.
+
+- Error grande → corrección fuerte.
+- Error pequeño → corrección suave.
+- Error cero → no corrige.
+
+**Ejemplo:** quieres que un motor gire a 1000 rpm.
+- Si va a 500 rpm (error de 500), el controlador manda un PWM alto.
+- Si va a 950 rpm (error de 50), manda un PWM más bajo.
+
+**Al ajustar K<sub>p</sub>:**
+- Si lo subes, el sistema reacciona más rápido y con más fuerza.
+- Si lo subes demasiado, se pasa de la meta, regresa, se vuelve a pasar… es decir, **oscila**, y puede volverse inestable.
+
+| Ventajas | Desventajas |
+| :--- | :--- |
+| Fácil de entender y de programar | Casi siempre deja un **error final** (error en estado estacionario): se acerca a la meta pero no llega exacto |
+| Responde de inmediato al error | |
+
+### 4. I — Integral
+
+**Qué hace:** va **sumando el error a lo largo del tiempo**. Si el sistema lleva rato sin llegar a la meta, esa suma crece y la corrección aumenta poco a poco hasta que el error desaparece.
+
+**Ejemplo cotidiano:** si al manejar un viento lateral te empuja siempre hacia un lado, poco a poco vas dejando el volante un poco más girado hasta compensarlo.
+
+**Para qué sirve:** le da **memoria** al controlador y elimina el error final que la parte P deja.
+
+**Cuidado con un K<sub>i</sub> alto:**
+- **Sobreimpulso** (*overshoot*): se pasa bastante de la meta antes de estabilizarse.
+- Puede **oscilar** y tardar más en estabilizarse.
+- **Saturación** (*windup*): si el error dura mucho, la suma crece demasiado y después el sistema tarda en reaccionar.
+
+### 5. D — Derivativa
+
+**Qué hace:** mira **qué tan rápido cambia el error** y actúa como un freno.
+
+- Si el error cambia muy rápido, frena el movimiento.
+- Al acercarse a la meta, suaviza la llegada para no pasarse.
+
+**Ejemplo cotidiano:** al estacionarte, frenas antes de llegar a la pared porque ves que te acercas rápido, no cuando ya la tocaste.
+
+**Para qué sirve:** se **anticipa** a lo que va a pasar, reduce el sobreimpulso y hace la respuesta más suave.
+
+**Desventaja:** es muy sensible al **ruido del sensor**. Pequeñas variaciones en la lectura se ven como cambios rápidos y el controlador reacciona de forma brusca.
+
+### 6. Resumen
+
+| Parte | Qué aporta | Si se sube demasiado |
+| :--- | :--- | :--- |
+| **P** | Rapidez: reacciona directo al error | Oscila y puede volverse inestable |
+| **I** | Precisión: elimina el error final | Se pasa de la meta, oscila y puede saturarse |
+| **D** | Suavidad: frena y amortigua el movimiento | Reacciona de forma brusca por el ruido del sensor |
+
+---
+
+## Sesión 8 — Detección de marcadores ArUco y control PID
+
+| Campo | Detalle |
+| :--- | :--- |
+| **Fecha** | 6 de noviembre de 2026 |
+| **Tema** | Seguimiento visual con marcadores ArUco y cálculo del error |
+
+### 1. Objetivo
+
+Usar la cámara para **detectar un marcador ArUco en tiempo real**, medir qué tan lejos está del centro de la imagen (el error) y aplicar el control PID de la sesión anterior para calcular cómo habría que moverse para dejarlo centrado. Es el primer paso para que un robot pueda guiarse con la cámara.
+
+### 2. Conceptos clave
+
+- **Marcador ArUco:** un cuadro impreso en blanco y negro, parecido a un código QR, que la cámara reconoce con facilidad. Cada marcador tiene un **número de identificación (ID)**, así que se pueden distinguir varios al mismo tiempo. Se usó el diccionario `DICT_4X4_50` (marcadores de 4×4 cuadritos, IDs del 0 al 49).
+- **Meta:** el centro de la imagen, en el punto `(320, 240)` (la imagen mide 640 × 480 píxeles).
+- **Error:** la distancia entre la meta y el centro del marcador, por separado en cada eje:
+
+  ```text
+  Error X = 320 − (posición X del marcador)
+  Error Y = 240 − (posición Y del marcador)
+  ```
+
+  Si el marcador está a la izquierda del centro, el error X es positivo; si está a la derecha, es negativo.
+- **Control PID:** el de la [sesión 7](#sesión-7--control-pid). Aquí convierte el error en una **velocidad** (V<sub>x</sub>, V<sub>y</sub>) que indica hacia dónde y qué tan rápido habría que moverse. Se usaron las ganancias K<sub>p</sub> = 2.0, K<sub>i</sub> = 0.5 y K<sub>d</sub> = 1.0.
+
+### 3. Cómo funciona el programa
+
+En cada imagen de la cámara, el programa:
+
+1. **Busca códigos QR** (opcional; dibuja su contorno y su centro).
+2. **Busca marcadores ArUco** y dibuja su contorno y su ID.
+3. **Calcula el centro del marcador** promediando sus cuatro esquinas.
+4. **Calcula el error** entre el centro de la imagen y el centro del marcador.
+5. **Mide el tiempo** transcurrido desde la imagen anterior, que se necesita para las partes I y D.
+6. **Aplica el PID:**
+   - **P:** el error actual.
+   - **I:** suma el error multiplicado por el tiempo.
+   - **D:** cuánto cambió el error, dividido entre el tiempo.
+7. **Muestra los resultados:** el centro del marcador, una línea gris hasta la meta, el error en pantalla y las velocidades V<sub>x</sub> y V<sub>y</sub> en la terminal.
+
+El programa se cierra con la tecla `q`.
+
+### 4. Código
+
+<details>
+<summary><b>Ver código en Python (OpenCV)</b></summary>
 
 ```python
 import cv2
@@ -245,40 +295,30 @@ while True:
 # Liberar recursos
 cap.release()
 cv2.destroyAllWindows()
-
 ```
 
-## 4. Resultados Visuales
-A continuación se muestran las capturas de pantalla del programa ejecutándose, ilustrando el proceso paso a paso.
+</details>
 
-- Imagen 1: Detección del Marcador ArUco
-En esta imagen se observa cómo el sistema identifica el marcador ArUco y dibuja un contorno verde alrededor de sus esquinas, junto con su ID numérico.
+### 5. Resultados
 
-![Montaje en protoboard](../recursos/imgs/imagen.png)
+**Figura 1. Detección del marcador.** El programa reconoce el ArUco, dibuja un contorno verde alrededor de sus esquinas y muestra su ID.
 
-Figura 1: Detección inicial del marcador.
+![Detección inicial del marcador ArUco](../recursos/imgs/imagen.png)
 
-- Imagen 2: Cálculo de Coordenadas Centrales
-Aquí se muestran las coordenadas (cx, cy) del centro del marcador. El sistema calcula el promedio de las cuatro esquinas para determinar con precisión dónde está el marcador.
+**Figura 2. Centro del marcador.** Se muestran las coordenadas (cx, cy) del centro, calculadas como el promedio de las cuatro esquinas.
 
-![Montaje en protoboard](../recursos/imgs/imagen%20(1).png)
+![Coordenadas del centro del marcador](../recursos/imgs/imagen%20(1).png)
 
-Figura 2: Visualización de las coordenadas calculadas.
+**Figura 3. Línea hacia la meta.** La línea gris va del centro de la imagen al centro del marcador. Su largo y su dirección representan el error que hay que corregir.
 
-- Imagen 3: Línea de Referencia al Centro
-Se dibuja una línea gris desde el centro de la pantalla (mx, my) hasta el centro del marcador. Esta línea representa visualmente la magnitud y dirección del error que debemos corregir.
+![Línea entre el centro de la imagen y el marcador](../recursos/imgs/imagen%20(2).png)
 
-![Montaje en protoboard](../recursos/imgs/imagen%20(2).png)
+**Figura 4. Salida en la terminal.** En tiempo real se ven las velocidades V<sub>x</sub> y V<sub>y</sub> que calcula el PID y los errores. Sirve para comprobar si las ganancias hacen que el error baje a cero.
 
-Figura 3: Línea que indica la desviación respecto al centro.
+![Velocidades y errores en la terminal](../recursos/imgs/imagen%20(3).png)
 
-- Imagen 4: Salida de Errores en la Terminal
-La consola muestra en tiempo real los valores de Vx y Vy (velocidades calculadas por el PID) y los errores actuales. Esto permite verificar si las ganancias Kp, Ki y Kd están funcionando correctamente para reducir el error a cero.
+### 6. Conclusiones
 
-![Montaje en protoboard](../recursos/imgs/imagen%20(3).png)
-
-
-Figura 4: Salida de datos en la terminal mostrando el cálculo del PID.
-
-## 5. Conclusiones
-En esta sesión logramos integrar la visión por computadora con el control de movimiento. El código permite no solo ver el marcador, sino entender dónde está respecto a la meta y calcular las acciones necesarias para corregir su posición. El ajuste fino de las ganancias PID es crucial para que el movimiento sea suave y preciso, evitando oscilaciones o respuestas lentas.
+- Se unió la **visión por computadora** con el **control**: el programa no solo ve el marcador, también sabe qué tan lejos está de la meta y calcula cómo corregirlo.
+- El error se mide en píxeles por separado en X y en Y, y el PID lo convierte en una velocidad de corrección para cada eje.
+- Ajustar bien K<sub>p</sub>, K<sub>i</sub> y K<sub>d</sub> es lo que hace que el movimiento sea suave y preciso, sin oscilar ni quedarse corto.

@@ -164,6 +164,14 @@ cap.release()
 cv2.destroyAllWindows()
 
 ```
+### 2.5 Evidencia fotográfica
+
+#### Original
+![Montaje en protoboard](../recursos/imgs/original.png)
+#### Mask
+![Montaje en protoboard](../recursos/imgs/mask.png)
+#### HSV
+![Montaje en protoboard](../recursos/imgs/hsv.png)
 
 Conclusión
 ------------------------------------------------------------
