@@ -460,3 +460,4 @@ Conexiones del puente H TB6612FNG, los dos motores amarillos, el ESP32 y el inte
 Prueba del carrito controlado desde el celular con la interfaz de BT Car Controller.
 
 
+
